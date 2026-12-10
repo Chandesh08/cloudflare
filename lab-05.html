@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="theme-color" content="#121722"><title>SSL/TLS Modes and Origin CA on nginx | ITLabForge</title><meta name="description" content="Review the SSL/TLS encryption modes, issue a Cloudflare Origin CA certificate and install it on the origin&#x27;s nginx, then publish the HTTPS origin through your own lab tunnel cfwaf-lab05 (hostname lab05.&lt;your-domain&gt; ). You will see the key fact about tunnel origins: the zone encryption mode (even Full (strict)) does NOT validate a tunnel origin - cloudflared does, using the route&#x27;s Origin Server Name and CA Pool settings. Then complete an mTLS client-certificate walkthrough and review why Authenticated Origin Pulls do not apply to a tunnel-connected origin."><link rel="icon" type="image/svg+xml" href="assets/favicon.svg"><link rel="preload" href="assets/fonts/dm-sans-regular.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="styles.css"></head><body><a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header" id="top"><div class="container header-inner"><a class="brand" href="index.html" aria-label="ITLabForge course home"><img src="assets/itlabforge-mark.png" width="35" height="35" alt=""><div class="brand-name">ITLab<span>Forge</span><small class="brand-sub">HANDS-ON LEARNING</small></div></a><nav class="primary-nav" aria-label="Main navigation"><a href="index.html">Overview</a><a href="index.html#curriculum" aria-current="page">Curriculum</a><a href="gallery.html">Screenshots</a><a href="resources.html">Resources</a></nav><a class="btn btn-dark btn-small header-cta" href="guide.html">Open lab guide</a><details class="mobile-nav"><summary>Menu</summary><nav class="mobile-links" aria-label="Mobile navigation"><a href="index.html">Overview</a><a href="index.html#curriculum" aria-current="page">Curriculum</a><a href="gallery.html">Screenshots</a><a href="resources.html">Resources</a><a href="guide.html">Open lab guide</a></nav></details></div></header><main id="main" class="container"><div class="breadcrumb"><a href="index.html">Learning library</a><span>Cloudflare WAF</span><span>Lab 5</span></div><details class="lesson-mobile-menu"><summary>Browse the course</summary><nav aria-label="Course navigation"><a href="guide.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h7a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H3V4Zm10 3a3 3 0 0 1 3-3h5v15h-4a4 4 0 0 0-4 2"/></svg></span>Getting started</a><a href="lab-01.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h12a4 4 0 0 0 .7-7.94A7 7 0 0 0 5.3 9.5 4.3 4.3 0 0 0 6 18Z"/></svg></span>Lab 1 · Meet the Cloudflare edge</a><a href="lab-02.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10a9 9 0 0 1 18 0v10M7 20V10a5 5 0 0 1 10 0v10M3 20h18M12 10v3m0 3v2"/></svg></span>Lab 2 · Connect your first origin</a><a href="lab-03.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="15" width="18" height="6" rx="2"/><path d="M7 6h.01M7 18h.01M12 9v6M16 6h2M16 18h2"/></svg></span>Lab 3 · Take control of DNS</a><a href="lab-04.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg></span>Lab 4 · Build layered WAF protection</a><a href="lab-05.html" aria-current="page"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>Lab 5 · Secure the origin with TLS</a><a href="lab-06.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6M1 12v4M23 12v4"/></svg></span>Lab 6 · Understand bot traffic</a><a href="lab-07.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-8 6 16 3-8h4"/></svg></span>Lab 7 · Put rate limiting to work</a><a href="lab-08.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-5-5 3-3m-1 5 3-3"/></svg></span>Lab 8 · Make access identity-aware</a></nav></details><div class="course-layout"><aside class="course-sidebar"><div class="sidebar-label">Cloudflare WAF Training</div><nav aria-label="Course chapters"><a href="guide.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h7a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H3V4Zm10 3a3 3 0 0 1 3-3h5v15h-4a4 4 0 0 0-4 2"/></svg></span>Getting started</a><a href="lab-01.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18h12a4 4 0 0 0 .7-7.94A7 7 0 0 0 5.3 9.5 4.3 4.3 0 0 0 6 18Z"/></svg></span>Lab 1 · Meet the Cloudflare edge</a><a href="lab-02.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20V10a9 9 0 0 1 18 0v10M7 20V10a5 5 0 0 1 10 0v10M3 20h18M12 10v3m0 3v2"/></svg></span>Lab 2 · Connect your first origin</a><a href="lab-03.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="6" rx="2"/><rect x="3" y="15" width="18" height="6" rx="2"/><path d="M7 6h.01M7 18h.01M12 9v6M16 6h2M16 18h2"/></svg></span>Lab 3 · Take control of DNS</a><a href="lab-04.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg></span>Lab 4 · Build layered WAF protection</a><a href="lab-05.html" aria-current="page"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>Lab 5 · Secure the origin with TLS</a><a href="lab-06.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M12 3v4M8 12h.01M16 12h.01M9 16h6M1 12v4M23 12v4"/></svg></span>Lab 6 · Understand bot traffic</a><a href="lab-07.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l3-8 6 16 3-8h4"/></svg></span>Lab 7 · Put rate limiting to work</a><a href="lab-08.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-5-5 3-3m-1 5 3-3"/></svg></span>Lab 8 · Make access identity-aware</a></nav><div class="sidebar-separator"></div><nav aria-label="Course resources"><a href="gallery.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-6 6 8"/></svg></span>Screenshot library</a><a href="resources.html"><span class="sidebar-icon"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5Zm0 0v5h5M8 12h8M8 16h8"/></svg></span>References &amp; downloads</a></nav><div class="sidebar-box"><b>Keep the original close.</b><p>Every page of the source PDF is available alongside this guide.</p><a href="downloads/cloudflare-waf-training-guide.pdf" target="_blank" rel="noopener">Open the original PDF</a></div></aside><div class="lesson-main"><header class="lesson-header"><div class="eyebrow">Lab 05 · M05 - SSL/TLS Management</div><h1>SSL/TLS Modes and Origin CA on nginx</h1><div class="lesson-meta"><span><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>90 minutes</span><span><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 6-10 6L2 9l10-6ZM2 13l10 6 10-6M2 17l10 6 10-6"/></svg>Day 2</span><span><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 3-6 6 8"/></svg>6 screenshots</span><span>Source pages 61–74</span></div></header><section class="lesson-intro" aria-label="Lesson overview"><p>Review the SSL/TLS encryption modes, issue a Cloudflare Origin CA certificate and install it on the origin&#x27;s nginx, then publish the HTTPS origin through your own lab tunnel cfwaf-lab05 (hostname lab05.&lt;your-domain&gt; ). You will see the key fact about tunnel origins: the zone encryption mode (even Full (strict)) does NOT validate a tunnel origin - cloudflared does, using the route&#x27;s Origin Server Name and CA Pool settings. Then complete an mTLS client-certificate walkthrough and review why Authenticated Origin Pulls do not apply to a tunnel-connected origin.</p><div class="intro-actions"><a href="downloads/cloudflare-waf-training-guide.pdf#page=61" target="_blank" rel="noopener">Read the original PDF</a><a href="gallery.html#screenshot-5-1">Browse the screenshots</a></div></section><details class="lesson-toc"><summary>In this lab</summary><ul><li><a href="#p61-lab-objective">Lab Objective</a></li><li><a href="#p62-part-a-encryption-modes-review">Part A - Encryption modes review</a></li><li><a href="#p63-part-b-origin-ca-certificate-create-and-install-on-nginx">Part B - Origin CA certificate: create and install on nginx</a></li><li><a href="#p66-part-c-your-own-lab-tunnel-to-https-break-it-then-fix-it-correctly">Part C - Your own lab tunnel to HTTPS: break it, then fix it correctly</a></li><li><a href="#p69-part-d-mtls-client-certificate-concept-walkthrough">Part D - mTLS client-certificate concept walkthrough</a></li><li><a href="#p71-part-e-clean-up-lab-tunnel-zone-mode-certificates-nginx">Part E - Clean up: lab tunnel, zone mode, certificates, nginx</a></li><li><a href="#p72-what-you-learned">What You Learned</a></li><li><a href="#p73-data-plane-proof-sign-off-gate">Data-Plane Proof (sign-off gate)</a></li><li><a href="#p73-references">References</a></li></ul><div class="page-index" aria-label="Jump to a source page"><a href="#page-61" aria-label="Go to original page 61">61</a><a href="#page-62" aria-label="Go to original page 62">62</a><a href="#page-63" aria-label="Go to original page 63">63</a><a href="#page-64" aria-label="Go to original page 64">64</a><a href="#page-65" aria-label="Go to original page 65">65</a><a href="#page-66" aria-label="Go to original page 66">66</a><a href="#page-67" aria-label="Go to original page 67">67</a><a href="#page-68" aria-label="Go to original page 68">68</a><a href="#page-69" aria-label="Go to original page 69">69</a><a href="#page-70" aria-label="Go to original page 70">70</a><a href="#page-71" aria-label="Go to original page 71">71</a><a href="#page-72" aria-label="Go to original page 72">72</a><a href="#page-73" aria-label="Go to original page 73">73</a><a href="#page-74" aria-label="Go to original page 74">74</a></div></details><article class="document-body" aria-label="Complete original guide content"><section class="source-page" id="page-61" aria-label="Original page 61">
+<div class="page-marker"><span>Original page 61</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=61" target="_blank" rel="noopener">View in PDF</a></div>
+<p class="lab-number">05</p>
+<p class="source-eyebrow">LAB 05 | M05-lab05 | DAY 2 | 90 MIN</p>
+<h2 class="pdf-heading" id="p61-ssl-tls-modes-and-origin-ca-on-nginx"><strong>SSL/TLS Modes and Origin CA on nginx</strong></h2>
+<p><strong>Module:</strong> M05 - SSL/TLS Management <strong>Mode:</strong> hands-on (dashboard + origin config, own lab tunnel, zone encryption mode) + mTLS concept walkthrough <strong>Estimated time:</strong> 90 minutes  |  <strong>Lab files:</strong> <code>~/Desktop/labfiles/M05-lab05/</code></p>
+<aside class="callout note"><p class="source-eyebrow">NOTE</p>
+<p><strong>Your own zone.</strong> Everything in this lab happens in your own Cloudflare account on your domain <code>&lt;your-domain&gt;</code>  (see <code>~/Desktop/cloudflare-account.txt</code> ). Do not delete or edit your site tunnel <code>cfwaf-sNN</code>  or its <code>waf</code>  record.</p></aside>
+<aside class="callout note"><p class="source-eyebrow">NOTE</p>
+<p><strong>Never set up two-factor authentication.</strong> If Cloudflare shows <em>Let&#x27;s make your profile extra secure</em> (&quot;Two-factor authentication adds an extra layer of protection to your profile&quot;) after you sign in, always select <strong>Skip for now</strong>. Do not enable two-factor: the codes go to a mailbox you cannot open, and you would be locked out of your account for the rest of the course.</p></aside>
+<aside class="callout note"><p class="source-eyebrow">NOTE</p>
+<p>The lab site is the proxied hostname <code>waf.&lt;your-domain&gt;</code> . In this lab you build a separate lab tunnel <code>cfwaf-lab05</code>  and do all the HTTPS route work on it; you delete it at the end, together with the certificates you create. Origin VM access: this is YOUR pod&#x27;s origin - you connect to it over SSH from a Kali VM terminal in step 1 (no password prompt; prompt <code>cfwaf@cfwaf-origin:~$</code> ). Lab-layer cred that may print: cfwaf / Cfwaf@123 on the origin.</p></aside>
+<h2 class="pdf-heading" id="p61-lab-objective"><strong>Lab Objective</strong></h2>
+<p>Review the SSL/TLS encryption modes, issue a Cloudflare Origin CA certificate and install it on the origin&#x27;s nginx, then publish the HTTPS origin through your own lab tunnel <code>cfwaf-lab05</code>  (hostname <code>lab05.&lt;your-domain&gt;</code> ). You will see the key fact about tunnel origins: the zone encryption mode (even <strong>Full (strict)</strong>) does NOT validate a tunnel origin - <code>cloudflared</code>  does, using the route&#x27;s <strong>Origin Server Name</strong> and <strong>CA Pool</strong> settings. Then complete an mTLS client-certificate walkthrough and review why Authenticated Origin Pulls do not apply to a tunnel-connected origin.</p>
+<h2 class="pdf-heading" id="p61-components-and-nodes-to-use"><strong>Components and Nodes to Use</strong></h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table from original page 61"><table class="source-table"><thead><tr><th scope="col"><strong>Component</strong></th><th scope="col"><strong>Role (one line)</strong></th></tr></thead><tbody><tr><td>Kali VM (kali@kali:~$)</td><td>Student door: Firefox for the dashboard, curl to verify the site after every change.</td></tr><tr><td>Your Cloudflare zone <code>&lt;your-domain&gt;</code>  (your own account, Free plan)</td><td>SSL/TLS settings, Origin CA certificate, client certificates.</td></tr><tr><td>Lab tunnel <code>cfwaf-lab05</code>  (you create and delete it)</td><td>Publishes <code>lab05.&lt;your-domain&gt;</code>  -&gt; <code>https://localhost:443</code> ; its route TLS settings are the fix.</td></tr></tbody></table></div>
+</section>
+<section class="source-page" id="page-62" aria-label="Original page 62">
+<div class="page-marker"><span>Original page 62</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=62" target="_blank" rel="noopener">View in PDF</a></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table from original page 62"><table class="source-table"><thead><tr><th scope="col"><strong>Component</strong></th><th scope="col"><strong>Role (one line)</strong></th></tr></thead><tbody><tr><td>Origin web VM (SSH from the Kali VM, cfwaf@cfwaf-origin:~$, 10.97.0.10)</td><td>nginx serves the Origin CA certificate on 443; your lab05 connector runs here.</td></tr></tbody></table></div>
+<h2 class="pdf-heading" id="p62-how-it-is-performed"><strong>How It Is Performed</strong></h2>
+<p>You review the encryption modes, create an Origin CA certificate for your domain, and install it on nginx (which already listens on 443). You then create your own lab tunnel <code>cfwaf-lab05</code> , run its connector on the origin, and publish <code>lab05.&lt;your-domain&gt;</code>  with Service URL <code>https://localhost:443</code>  - the site breaks with <strong>502</strong>: <code>cloudflared</code>  cannot verify a certificate issued for <code>*.&lt;your-domain&gt;</code>  when it connects to <code>localhost</code> , and it does not trust the Cloudflare Origin CA by default. You switch your zone to Full (strict) yourself - it does not fix it. You add <strong>Origin Server Name</strong> and <strong>CA Pool</strong> to the route - the site returns 200 with an end-to-end validated origin connection. Your site tunnel <code>cfwaf-sNN</code>  and <code>waf.&lt;your-domain&gt;</code>  are never touched. The mTLS part creates a client certificate and reviews the rule expression without enforcing it. At the end you delete the lab tunnel and its route, set the zone back to Full, revoke both certificates, and restore nginx.</p>
+<h2 class="pdf-heading" id="p62-step-by-step-tasks"><strong>Step-by-Step Tasks</strong></h2>
+<h3 class="pdf-heading" id="p62-part-a-encryption-modes-review"><strong>Part A - Encryption modes review</strong></h3>
+<div class="step"><span class="step-number" aria-label="Step 1">1</span><div class="step-content">
+<p>On the Kali VM open a SECOND terminal window (Applications &gt; Favorites &gt; Terminal) and connect to your origin VM:</p>
+<pre class="code-block"><code>ssh cfwaf@10.97.0.10</code></pre>
+<p>Expected prompt: <code>cfwaf@cfwaf-origin:~$</code>  (no password is asked). Keep this SSH session open for the origin steps of this lab. In it check your domain and run the idempotent preparation script (backs up the nginx site before any change):</p>
+<pre class="code-block"><code>echo &quot;$DOMAIN&quot;
+cd ~/Desktop/labfiles/M05-lab05 &amp;&amp; bash 10-prepare.sh</code></pre>
+<div class="expected"><p><strong>Expected:</strong> your domain (the <code>Domain:</code>  line of <code>cloudflare-account.txt</code> ), then <code>[OK] your domain:</code> <code>&lt;your-domain&gt;</code>  and <code>PREP-RESULT=OK</code>  - nginx, Juice Shop, and cloudflared are healthy, and a backup of <code>/etc/nginx/sites-available/juice</code>  is taken. If the first line is empty, this terminal was opened before the variables were set - run this, then repeat:</p></div>
+<pre class="code-block"><code>export SEAT=$(cat /etc/cfwaf-seat) DOMAIN=$(cat /etc/cfwaf-domain)
+echo &quot;$SEAT $DOMAIN&quot;</code></pre>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 2">2</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): open <strong>SSL/TLS &gt; Overview</strong> (<code> dash.cloudflare.com/?</code> <code>to=/:account/:zone/ssl-tls</code> ) - it shows <code>Current encryption mode: Full</code>  - then select <strong>Configure</strong>. The Free plan lists these modes:</p>
+<ul class="source-list">
+<li><strong>Automatic SSL/TLS (recommended)</strong> - Cloudflare scans the origin and applies the most secure mode it supports.</li>
+
+<li><strong>Full (Strict)</strong> - encrypts Cloudflare-to-origin and accepts only origin certificates issued by Cloudflare or a trusted CA.</li>
+</ul>
+</div></div>
+</section>
+<section class="source-page" id="page-63" aria-label="Original page 63">
+<div class="page-marker"><span>Original page 63</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=63" target="_blank" rel="noopener">View in PDF</a></div>
+<ul class="source-list">
+<li><strong>Full</strong> - encrypts Cloudflare-to-origin, no certificate validation (accepts self-signed).</li>
+
+<li><strong>Flexible</strong> - encrypts visitor-to-Cloudflare only; Cloudflare-to-origin is NOT encrypted.</li>
+
+<li><strong>Off (not secure)</strong> - no encryption.</li>
+</ul>
+<p>(Strict (SSL-Only Origin Pull) is an Enterprise option and is not listed.) The page (<strong>Encryption mode and</strong> <strong>origin connection settings</strong>) has no Cancel button: do not change the mode yet and do not select <strong>Save</strong> - just leave the page (you switch the mode in step 12).</p>
+<figure class="source-figure" id="figure-5-1"><a href="assets/screenshots/figure-05-01.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot 5.1"><img src="assets/screenshots/figure-05-01.png" alt="Figure 5.1 - the Encryption mode page with the five Free-plan modes and Full currently selected." width="1600" height="1300" loading="lazy" decoding="async"></a><figcaption><strong>Figure 5.1</strong> - the Encryption mode page with the five Free-plan modes and Full currently selected.</figcaption></figure>
+<div class="step"><span class="step-number" aria-label="Step 3">3</span><div class="step-content">
+<p>On the Kali VM (kali@kali:~$) run a baseline check:</p>
+<pre class="code-block"><code>mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+O=~/Desktop/labfiles/M05-lab05/evidence/headers-baseline.txt
+curl -sI &quot;https://waf.${DOMAIN}/&quot; | tee &quot;$O&quot;</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>HTTP/2 200</code>  with <code>server: cloudflare</code>  - visitor HTTPS is served by the edge certificate (Universal SSL covers the apex and first-level subdomains on all plans).</p></div>
+</div></div>
+<h3 class="pdf-heading" id="p63-part-b-origin-ca-certificate-create-and-install-on-nginx"><strong>Part B - Origin CA certificate: create and install on nginx</strong></h3>
+<div class="step"><span class="step-number" aria-label="Step 4">4</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): open <strong>SSL/TLS &gt; Origin Server</strong> &gt; <strong>Create Certificate</strong> (<code> dash.cloudflare.com/?to=/:account/:zone/ssl-tls/origin</code> ). Keep the defaults: <strong>Generate private</strong></p>
+</div></div>
+</section>
+<section class="source-page" id="page-64" aria-label="Original page 64">
+<div class="page-marker"><span>Original page 64</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=64" target="_blank" rel="noopener">View in PDF</a></div>
+<p><strong>key and CSR with Cloudflare</strong>, Private key type <strong>RSA (2048)</strong>, Hostnames <code>*.&lt;your-domain&gt;</code>  and <code>&lt;your-domain&gt;</code>  (filled in for your zone), Certificate Validity <strong>15 years</strong>. Select <strong>Create</strong>.</p>
+<figure class="source-figure" id="figure-5-2"><a href="assets/screenshots/figure-05-02.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot 5.2"><img src="assets/screenshots/figure-05-02.png" alt="Figure 5.2 - the Origin Certificate creation form with RSA (2048), hostnames *.sequrlab.com and sequrlab.com, and 15 years validity." width="1600" height="1500" loading="lazy" decoding="async"></a><figcaption><strong>Figure 5.2</strong> - the Origin Certificate creation form with RSA (2048), hostnames *.sequrlab.com and sequrlab.com, and 15 years validity.</figcaption></figure>
+<div class="step"><span class="step-number" aria-label="Step 5">5</span><div class="step-content">
+<p>The next page (<strong>Origin Certificate Installation</strong>, Key Format <strong>PEM</strong>) shows the <strong>Origin Certificate</strong> and the <strong>Private Key</strong>. Keep this page open - you paste both blocks straight into files on the origin VM in step 6 (no copy is kept on the Kali VM). The private key is not stored at Cloudflare and cannot be shown again: if the page is closed before step 6 is done, create a new certificate. Never paste the private key into chat, tickets, notes, or screenshots.</p>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 6">6</span><div class="step-content">
+<p>Copy the two blocks from Firefox into files on the origin VM. Both happen on the Kali VM: the copy in Firefox, the paste in the SSH terminal window (cfwaf@cfwaf-origin:~$) from step 1. The files are named after your domain. a. In the SSH terminal window run:</p>
+<pre class="code-block"><code>sudo mkdir -p /etc/nginx/ssl
+sudo tee &quot;/etc/nginx/ssl/${DOMAIN}.pem&quot; &gt;/dev/null</code></pre>
+<p>The cursor stops on an empty line with no prompt - it is waiting for the certificate text. Leave it like that. b. Switch to Firefox (the <strong>Origin Certificate Installation</strong> page from step 5). Under the upper box <strong>Origin Certificate</strong> select <strong>Click to copy</strong> (or click in the box, <strong>Ctrl+A</strong>, <strong>Ctrl+C</strong>). The block runs from <code>-----</code></p>
+</div></div>
+</section>
+<section class="source-page" id="page-65" aria-label="Original page 65">
+<div class="page-marker"><span>Original page 65</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=65" target="_blank" rel="noopener">View in PDF</a></div>
+<p><code>BEGIN CERTIFICATE-----</code>  to <code>-----END CERTIFICATE-----</code> . c. Switch back to the SSH terminal window, press <strong>Ctrl+Shift+V</strong> (paste), then <strong>Enter</strong>, then <strong>Ctrl+D</strong>. The prompt <code>cfwaf@cfwaf-origin:~$</code> returns - the certificate file is written. d. Same for the key: in the SSH terminal window run the first command below, in Firefox copy the lower box <strong>Private Key</strong> (<strong>Click to copy</strong>), in the terminal <strong>Ctrl+Shift+V</strong>, <strong>Enter</strong>, <strong>Ctrl+D</strong>, then run the chmod line:</p>
+<pre class="code-block"><code>sudo tee &quot;/etc/nginx/ssl/${DOMAIN}.key&quot; &gt;/dev/null
+sudo chmod 600 &quot;/etc/nginx/ssl/${DOMAIN}.key&quot;</code></pre>
+<p>e. Check both files (prints only the first line of each, never the key text):</p>
+<pre class="code-block"><code>S=&quot;/etc/nginx/ssl/${DOMAIN}&quot;
+sudo head -1 &quot;$S.pem&quot; &quot;$S.key&quot;</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>-----BEGIN CERTIFICATE-----</code>  and <code>-----BEGIN PRIVATE KEY-----</code> . An empty file means the paste missed - repeat that sub-step. Select <strong>OK</strong> on the dashboard page; the certificate is now listed with hosts <code>*.&lt;your-domain&gt;, &lt;your-domain&gt;</code> . Download the Cloudflare Origin CA root that <code>cloudflared</code>  will use to verify the certificate:</p></div>
+<pre class="code-block"><code>R=/etc/cloudflared/origin_ca_rsa_root.pem
+U=https://developers.cloudflare.com/ssl/static/origin_ca_rsa_root.pem
+sudo curl -s -o &quot;$R&quot; &quot;$U&quot;
+openssl verify -CAfile &quot;$R&quot; &quot;/etc/nginx/ssl/${DOMAIN}.pem&quot;</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>/etc/nginx/ssl/&lt;your-domain&gt;.pem: OK</code>  - the certificate chains to the Cloudflare Origin CA root.</p></div>
+<div class="step"><span class="step-number" aria-label="Step 7">7</span><div class="step-content">
+<p>In your SSH session on the origin VM (cfwaf@cfwaf-origin:~$) point nginx&#x27;s existing TLS listener (<code> listen 443 ssl</code> , until now a self-signed certificate) at the Origin CA files, then test and reload:</p>
+<pre class="code-block"><code>F=/etc/nginx/sites-available/juice
+N=&quot;/etc/nginx/ssl/${DOMAIN}&quot;
+sudo sed -i &quot;s#/etc/ssl/certs/cfwaf-origin.crt;#$N.pem;#&quot; &quot;$F&quot;
+sudo sed -i &quot;s#/etc/ssl/private/cfwaf-origin.key;#$N.key;#&quot; &quot;$F&quot;
+grep -n ssl_certificate &quot;$F&quot;
+sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code></pre>
+<div class="expected"><p><strong>Expected:</strong> the two <code>ssl_certificate</code>  lines show <code>/etc/nginx/ssl/...</code> , then <code>syntax is ok</code>  and <code>test is successful</code> .</p></div>
+<figure class="source-figure" id="figure-5-3"><a href="assets/screenshots/figure-05-03.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot 5.3"><img src="assets/screenshots/figure-05-03.png" alt="Figure 5.3 - origin terminal showing the openssl verify OK, the new ssl_certificate lines, and nginx -t syntax ok / test is successful." width="1100" height="330" loading="lazy" decoding="async"></a><figcaption><strong>Figure 5.3</strong> - origin terminal showing the openssl verify OK, the new ssl_certificate lines, and nginx -t syntax ok / test is successful.</figcaption></figure>
+</div></div>
+</section>
+<section class="source-page" id="page-66" aria-label="Original page 66">
+<div class="page-marker"><span>Original page 66</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=66" target="_blank" rel="noopener">View in PDF</a></div>
+<div class="step"><span class="step-number" aria-label="Step 8">8</span><div class="step-content">
+<p>In your SSH session on the origin VM (cfwaf@cfwaf-origin:~$) verify TLS locally (wait 2 seconds after the reload first - nginx reloads in the background):</p>
+<pre class="code-block"><code>curl -sk -o /dev/null -w &quot;%{http_code}\n&quot; https://localhost/
+H=&quot;lab05.${DOMAIN}&quot;
+X=$(echo | openssl s_client -connect localhost:443 -servername &quot;$H&quot; 2&gt;/dev/null)
+echo &quot;$X&quot; | openssl x509 -noout -issuer -ext subjectAltName</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>200</code> , issuer <code>CloudFlare Origin SSL Certificate Authority</code> , SAN <code>*.&lt;your-domain&gt;,</code> <code>&lt;your-domain&gt;</code> . The <code>-k</code>  flag is needed because the Origin CA is trusted by Cloudflare, not by operating-system trust stores.</p></div>
+</div></div>
+<h3 class="pdf-heading" id="p66-part-c-your-own-lab-tunnel-to-https-break-it-then-fix-it-correctly"><strong>Part C - Your own lab tunnel to HTTPS: break it, then fix it correctly</strong></h3>
+<div class="step"><span class="step-number" aria-label="Step 9">9</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): in the left sidebar open <strong>Networking</strong> &gt; <strong>Tunnels</strong> &gt; <strong>Create Tunnel</strong>. Tunnel name: <code>cfwaf-lab05</code></p>
+<aside class="callout note"><p class="source-eyebrow">NOTE</p>
+<p><strong>Create Tunnel</strong>. The next page shows how to install</p></aside>
+<p>and run a connector: choose <strong>Debian</strong> and <strong>64-bit</strong>. Do NOT run the install command - your origin already runs your site tunnel <code>cfwaf-sNN</code>  as the system service, and a second <code>service install</code>  would collide with it. Under <strong>Or, run tunnel (manual)</strong> select the copy button (tooltip <strong>Copy to clipboard</strong>) at the right of the command: the copied command ends with your tunnel token, a long string starting with <code>eyJ</code> . The token grants access to run your tunnel - never paste it into notes, chat, or a screenshot. Keep this page open.</p>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 10">10</span><div class="step-content">
+<p>In your SSH session on the origin VM read the token into a root-only file and start the lab05 connector in the foreground.</p>
+<aside class="callout note"><p class="source-eyebrow">NOTE</p>
+<p><strong>WARNING - run the next blocks on the ORIGIN VM only.</strong> Check the prompt first: it must read <code>cfwaf@cfwaf-origin</code> . If it reads <code>kali@kali</code> , you are still on Kali (Kali has no cloudflared - you get <code>cloudflared: command not found</code> ): connect with the step 1 ssh command first.</p></aside>
+<p>Run the block below. At the <code>Token:</code>  prompt press <strong>Ctrl+Shift+V</strong> (paste the copied command - nothing is shown, the input is silent), then <strong>Enter</strong>. The third line keeps only the token (the last word of the command):</p>
+<pre class="code-block"><code>sudo install -d -m 700 /root/lab05
+printf &#x27;Token: &#x27;; read -rs T; echo
+T=${T##* }
+printf &#x27;%s\n&#x27; &quot;$T&quot; | sudo tee /root/lab05/token &gt;/dev/null
+unset T
+sudo chmod 600 /root/lab05/token
+sudo wc -c /root/lab05/token</code></pre>
+<div class="expected"><p><strong>Expected:</strong> a number above 100 and <code>/root/lab05/token</code> . A number below 10 means the paste missed - copy again in Firefox and repeat the block. Then start the connector (it runs beside your site tunnel service without touching it):</p></div>
+</div></div>
+</section>
+<section class="source-page" id="page-67" aria-label="Original page 67">
+<div class="page-marker"><span>Original page 67</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=67" target="_blank" rel="noopener">View in PDF</a></div>
+<pre class="code-block"><code>sudo cloudflared --no-autoupdate tunnel run --token-file /root/lab05/token</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>Starting tunnel tunnelID=...</code>  and four <code>Registered tunnel connection</code>  lines. Leave this terminal running - it shows the connector&#x27;s errors in the next steps; do the Kali checks in your first terminal. In the dashboard the Create Tunnel page reports the connector as connected, and <strong>Networking</strong> &gt; <strong>Tunnels</strong> (F5) shows <code>cfwaf-lab05</code>  <strong>Healthy</strong>.</p></div>
+<div class="step"><span class="step-number" aria-label="Step 11">11</span><div class="step-content">
+<p>Publish the lab hostname. On the Kali VM, in Firefox (Cloudflare dashboard): <strong>Networking</strong> &gt; <strong>Tunnels</strong> &gt; <code>cfwaf-lab05</code>  &gt; <strong>Routes</strong> &gt; <strong>Add route</strong> &gt; <strong>Published application</strong>:</p>
+<ul class="source-list">
+<li><strong>Subdomain</strong>: <code>lab05</code></li>
+
+<li><strong>Domain</strong>: <code>&lt;your-domain&gt;</code>  (your only zone)</li>
+
+<li><strong>Service URL</strong>: <code>https://localhost:443</code></li>
+</ul>
+<p>Check that <strong>Full hostname</strong> reads <code>lab05.&lt;your-domain&gt;</code>  (a blank Subdomain would publish your zone apex), leave the additional settings at their defaults, and select <strong>Add route</strong>. The Routes table shows Service <code>https://localhost:443</code>  and Additional settings <strong>Using defaults</strong>; the route also created the <code>lab05</code>  CNAME in <strong>DNS &gt; Records</strong>. Wait about 20 seconds, then on the Kali VM (kali@kali:~$):</p>
+<pre class="code-block"><code>mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+O=~/Desktop/labfiles/M05-lab05/evidence/headers-broken.txt
+curl -sI &quot;https://lab05.${DOMAIN}/&quot; | head -1 | tee &quot;$O&quot;</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>HTTP/2 502</code> . The connector terminal on the origin shows why: <code>ERR ... tls: failed</code></p>
+<p><code>to verify certificate: x509: certificate is valid for *.&lt;your-domain&gt;, &lt;your-domain&gt;,</code></p>
+<p><code>not localhost ... originService=https://localhost:443</code> . <code>cloudflared</code>  is the TLS client to your origin, and it verifies the certificate against the name in the Service URL. An empty result means the name does not resolve yet: wait 30 seconds and repeat (check the route&#x27;s Full hostname if it stays empty).</p></div>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 12">12</span><div class="step-content">
+<p>Does the zone mode fix it? On the Kali VM, in Firefox (Cloudflare dashboard): open <strong>SSL/TLS &gt;</strong> <strong>Overview</strong> &gt; <strong>Configure</strong> &gt; select <strong>Full (Strict)</strong> &gt; <strong>Save</strong>. Wait about 20 seconds, then on the Kali VM (kali@kali:~$) re-run:</p>
+<pre class="code-block"><code>O=~/Desktop/labfiles/M05-lab05/evidence/headers-strict-broken.txt
+curl -sI &quot;https://lab05.${DOMAIN}/&quot; | head -1 | tee &quot;$O&quot;</code></pre>
+<div class="expected"><p><strong>Expected:</strong> still <code>HTTP/2 502</code> . With Cloudflare Tunnel, Cloudflare&#x27;s edge never makes a TLS connection to your origin - it reaches <code>cloudflared</code>  over the tunnel. The zone mode does not validate (or fix) the tunnel&#x27;s origin connection; never use <strong>Flexible</strong> to &quot;fix&quot; it. Keep Full (Strict) for now: it is the right setting for any proxied hostname that is NOT behind a tunnel; you set the zone back to Full in the cleanup.</p></div>
+</div></div>
+</section>
+<section class="source-page" id="page-68" aria-label="Original page 68">
+<div class="page-marker"><span>Original page 68</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=68" target="_blank" rel="noopener">View in PDF</a></div>
+<figure class="source-figure" id="figure-5-4"><a href="assets/screenshots/figure-05-04.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot 5.4"><img src="assets/screenshots/figure-05-04.png" alt="Figure 5.4 - the Encryption mode page with Full (Strict) selected." width="1600" height="1000" loading="lazy" decoding="async"></a><figcaption><strong>Figure 5.4</strong> - the Encryption mode page with Full (Strict) selected.</figcaption></figure>
+<div class="step"><span class="step-number" aria-label="Step 13">13</span><div class="step-content">
+<p>Fix the route. On the Kali VM, in Firefox (Cloudflare dashboard): <strong>Networking</strong> &gt; <strong>Tunnels</strong> &gt; <code>cfwaf-lab05</code> &gt; <strong>Routes</strong> &gt; <code>lab05.&lt;your-domain&gt;</code>  &gt; <strong>Actions</strong> &gt; <strong>Edit route</strong> &gt; expand <strong>Additional application settings</strong> &gt; <strong>TLS</strong> and set:</p>
+<ul class="source-list">
+<li><strong>Origin Server Name</strong>: <code>lab05.&lt;your-domain&gt;</code>  - type your own domain (the name <code>cloudflared</code> checks the certificate against - it matches <code>*.&lt;your-domain&gt;</code> )</li>
+
+<li><strong>CA Pool</strong>: <code>/etc/cloudflared/origin_ca_rsa_root.pem</code>  (trust the Cloudflare Origin CA root staged in step 6)</li>
+</ul>
+<p>Leave <strong>Disable TLS certificate verification</strong> OFF. Select <strong>Save changes</strong>.</p>
+</div></div>
+</section>
+<section class="source-page" id="page-69" aria-label="Original page 69">
+<div class="page-marker"><span>Original page 69</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=69" target="_blank" rel="noopener">View in PDF</a></div>
+<figure class="source-figure" id="figure-5-5"><a href="assets/screenshots/figure-05-05.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot 5.5"><img src="assets/screenshots/figure-05-05.png" alt="Figure 5.5 - the Edit published application dialog, TLS section ( 2 customized ), with Origin Server Name lab05.&lt;your- domain&gt; and CA Pool /etc/cloudflared/origin_ca_rsa_root.pem ." width="1439" height="756" loading="lazy" decoding="async"></a><figcaption><strong>Figure 5.5</strong> - the <strong>Edit published application</strong> dialog, TLS section (<strong>2 customized</strong>), with Origin Server Name <code>lab05.&lt;your-domain&gt;</code>  and CA Pool <code>/etc/cloudflared/origin_ca_rsa_root.pem</code> .</figcaption></figure>
+<div class="step"><span class="step-number" aria-label="Step 14">14</span><div class="step-content">
+<p>On the Kali VM (kali@kali:~$) wait about 20 seconds and verify your lab hostname, then confirm your lab site was never affected:</p>
+<pre class="code-block"><code>O=~/Desktop/labfiles/M05-lab05/evidence/headers-strict.txt
+curl -sI &quot;https://lab05.${DOMAIN}/&quot; | tee &quot;$O&quot;
+curl -sI &quot;https://waf.${DOMAIN}/&quot; | head -1</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>HTTP/2 200</code>  with <code>server: cloudflare</code>  and a <code>cf-ray:</code>  header for <code>lab05</code> , and <code>HTTP/2</code> <code>200</code>  for <code>waf</code> . Every leg is now encrypted AND validated: visitor-to-edge (Universal SSL), edge-to-cloudflared (tunnel), cloudflared-to-nginx (Origin CA, verified by name and CA pool). The <code>cfwaf-lab05</code>  Routes table now shows &quot;2 customized&quot; in the Additional settings column instead of &quot;Using defaults&quot;. The connector terminal stops printing the x509 error.</p></div>
+</div></div>
+<h3 class="pdf-heading" id="p69-part-d-mtls-client-certificate-concept-walkthrough"><strong>Part D - mTLS client-certificate concept walkthrough</strong></h3>
+<div class="step"><span class="step-number" aria-label="Step 15">15</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): open <strong>SSL/TLS &gt; Client Certificates</strong> (<code> dash.cloudflare.com/?to=/:account/:zone/ssl-tls/client-certificates</code> )</p>
+<aside class="callout note"><p class="source-eyebrow">NOTE</p>
+<p><strong>Add Certificate</strong>. On <strong>Configure Client Certificate Request</strong></p></aside>
+<p>keep Certificate Authority <strong>Cloudflare Managed CA</strong> (all plans can set up mTLS with it), <strong>Generate</strong> <strong>private key and CSR with Cloudflare</strong>, Private key type <strong>RSA (2048)</strong>, Certificate Validity <strong>10 Years</strong> &gt; <strong>Continue</strong>. The <strong>Review Client Certificate and Key Generation</strong> page shows the Certificate and Private Key (PEM, displayed only once - save them on the Kali VM, never in a screenshot) &gt; <strong>Continue</strong>. On <strong>Associate Hostnames</strong> select <strong>Skip for now</strong> (you will not enforce mTLS on the lab site). Quota note: 100 active client certificates per zone on Free/Pro/Business; revoking frees the slot immediately.</p>
+</div></div>
+</section>
+<section class="source-page" id="page-70" aria-label="Original page 70">
+<div class="page-marker"><span>Original page 70</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=70" target="_blank" rel="noopener">View in PDF</a></div>
+<figure class="source-figure" id="figure-5-6"><a href="assets/screenshots/figure-05-06.png" target="_blank" rel="noopener" aria-label="Open full-size screenshot 5.6"><img src="assets/screenshots/figure-05-06.png" alt="Figure 5.6 - the Cloudflare-issued tab listing the new certificate - Subject CN=Cloudflare, Authority Cloudflare Managed CA, Expires On 10 years ahead, Status Active - with Hosts None and the Create mTLS Rule button." width="1600" height="1000" loading="lazy" decoding="async"></a><figcaption><strong>Figure 5.6</strong> - the Cloudflare-issued tab listing the new certificate - Subject CN=Cloudflare, Authority Cloudflare Managed CA, Expires On 10 years ahead, Status Active - with Hosts None and the Create mTLS Rule button.</figcaption></figure>
+<div class="step"><span class="step-number" aria-label="Step 16">16</span><div class="step-content">
+<p>Review (do NOT deploy against the lab site): from the Client Certificates page select <strong>Create mTLS</strong> <strong>Rule</strong>. It opens a new custom rule from the template <strong>Enforce mTLS authentication [Template]</strong> with Field <strong>Client Certificate Verified</strong> and Field <strong>URI Path</strong> / Operator <strong>is in</strong> (empty value). The <strong>Expression</strong> <strong>Preview</strong> shows the compound expression <code>(not cf.tls_client_auth.cert_verified and</code> <code>http.request.uri.path in {&quot;&quot;})</code>  - &quot;the request did NOT present a valid client certificate AND the path is in the protected list&quot;. The action is already set to <strong>Block</strong>. In production you would enter paths (e.g. <code>/rest/user/login</code> ) and Deploy. Here select <strong>Cancel</strong>. Concept notes to record in your evidence file: Copy the WHOLE block below in one go - from the <code>cat</code>  line down to and including the last line <code>EOF</code> - and paste it into the terminal. If the prompt changes to <code>heredoc&gt;</code> , the shell is still waiting for the rest: paste (or type) the remaining lines, then type <code>EOF</code>  on its own line and press Enter (Ctrl+C cancels and returns to the prompt).</p>
+<pre class="code-block"><code>mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+cat &gt; ~/Desktop/labfiles/M05-lab05/evidence/mtls-notes.txt &lt;&lt;&#x27;EOF&#x27;
+mTLS rule concept (reviewed, not enforced on the lab site):
+  cf.tls_client_auth.cert_verified   - true when a valid client cert was presented
+  cf.tls_client_auth.cert_revoked    - true when the cert was revoked
+                                       (Cloudflare-managed CA)
+  cf.tls_client_auth.cert_issuer_ski - issuer Subject Key Identifier hash
+                                       (recommended extra check)
+Example documented rule: (not cf.tls_client_auth.cert_verified or
+  cf.tls_client_auth.cert_revoked) and http.request.uri.path in {&quot;/admin&quot;}
+EOF</code></pre>
+<div class="expected"><p><strong>Expected:</strong> the file is written; you can explain each field.</p></div>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 17">17</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): review the revoke flow on the Client Certificates page - on the certificate row open the <strong>...</strong> menu (<strong>More options</strong>) &gt; <strong>Revoke</strong> &gt; a dialog asks you to tick &quot;I</p>
+</div></div>
+</section>
+<section class="source-page" id="page-71" aria-label="Original page 71">
+<div class="page-marker"><span>Original page 71</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=71" target="_blank" rel="noopener">View in PDF</a></div>
+<p>understand that I am revoking this certificate.&quot; and select <strong>Revoke Certificate</strong> (revoked certificates remain listed and can be restored; a revoked cert no longer counts against quota). Look only for now -select <strong>Cancel</strong> in that dialog; you revoke the certificate in the cleanup (step 22).</p>
+<div class="step"><span class="step-number" aria-label="Step 18">18</span><div class="step-content">
+<p>Concept wrap-up (record in <code>evidence/concepts.txt</code>  on the Kali VM):</p>
+<ul class="source-list">
+<li>Authenticated Origin Pulls (AOP) do NOT apply to your lab origin: tunnel traffic is already authenticated by connector credentials, and AOP is not compatible with Cloudflare Tunnel.</li>
+
+<li>Universal SSL: free DV certificates for the apex and first-level subdomains on all plans.</li>
+
+<li>SSL for SaaS: extends the zone to customer custom hostnames routed to a fallback origin (available on all plans).</li>
+
+<li>Tunnel origins: the zone mode does not validate the tunnel&#x27;s origin connection; cloudflared does (Origin Server Name + CA Pool).</li>
+</ul>
+<p>Write it on the Kali VM (kali@kali:~$): Copy the WHOLE block below in one go - from the <code>cat</code>  line down to and including the last line <code>EOF</code>  - and paste it into the terminal. If the prompt changes to <code>heredoc&gt;</code> , the shell is still waiting for the rest: paste (or type) the remaining lines, then type <code>EOF</code>  on its own line and press Enter (Ctrl+C cancels and returns to the prompt).</p>
+<pre class="code-block"><code>mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+cat &gt; ~/Desktop/labfiles/M05-lab05/evidence/concepts.txt &lt;&lt;&#x27;EOF&#x27;
+Authenticated Origin Pulls: not compatible with Cloudflare Tunnel
+(the tunnel connector&#x27;s own credentials authenticate that path)
+Universal SSL: free DV edge certs, apex + first-level subdomains
+SSL for SaaS: custom hostnames routed to a fallback origin
+Tunnel origins: zone SSL mode does not validate them
+(cloudflared does, via originServerName + caPool)
+EOF</code></pre>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 19">19</span><div class="step-content">
+<p>On the Kali VM (kali@kali:~$) run the post-lab checks:</p>
+<pre class="code-block"><code>cd ~/Desktop/labfiles/M05-lab05 &amp;&amp; bash 90-validate.sh</code></pre>
+<div class="expected"><p><strong>Expected:</strong> every check prints <code>[PASS]</code>  and the final sentinel is <code>PHASE-RESULT=OK</code> .</p></div>
+</div></div>
+<h3 class="pdf-heading" id="p71-part-e-clean-up-lab-tunnel-zone-mode-certificates-nginx"><strong>Part E - Clean up: lab tunnel, zone mode, certificates, nginx</strong></h3>
+<p>Run the cleanup only after step 19 printed <code>PHASE-RESULT=OK</code>  (its live check needs the running connector).</p>
+<div class="step"><span class="step-number" aria-label="Step 20">20</span><div class="step-content">
+<p>In the connector terminal on the origin VM (cfwaf@cfwaf-origin:~$): press <strong>Ctrl+C</strong> to stop the lab05 connector, then remove its token (keep this SSH session open for step 23):</p>
+<pre class="code-block"><code>sudo rm -rf /root/lab05</code></pre>
+<div class="expected"><p><strong>Expected:</strong> cloudflared logs its shutdown; no output from rm. Your site tunnel service is not affected.</p></div>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 21">21</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): delete the lab route, then the lab tunnel. Before every confirm, check that the dialog names <code>lab05.&lt;your-domain&gt;</code>  or <code>cfwaf-lab05</code>  - never your site tunnel <code>cfwaf-sNN</code>  or <code>waf.&lt;your-domain&gt;</code> .</p>
+</div></div>
+</section>
+<section class="source-page" id="page-72" aria-label="Original page 72">
+<div class="page-marker"><span>Original page 72</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=72" target="_blank" rel="noopener">View in PDF</a></div>
+<ul class="source-list">
+<li><strong>Networking</strong> &gt; <strong>Tunnels</strong> &gt; <code>cfwaf-lab05</code>  &gt; <strong>Routes</strong> &gt; <code>lab05.&lt;your-domain&gt;</code>  &gt; <strong>Actions</strong> &gt; <strong>Delete route</strong> &gt; confirm. Deleting the route also removes its <code>lab05</code>  CNAME.</li>
+
+<li><strong>Networking</strong> &gt; <strong>Tunnels</strong> - press <strong>F5</strong>; the <code>cfwaf-lab05</code>  row shows <strong>Down</strong> or <strong>Inactive</strong>. Open its menu (three dots) &gt; <strong>Delete</strong> &gt; confirm. Deleting a tunnel never removes DNS records.</li>
+
+<li><strong>DNS</strong> &gt; <strong>Records</strong>: no <code>lab05</code>  row may be left. If one is still listed, delete that row (<strong>Edit</strong> &gt; <strong>Delete</strong>). The <code>waf</code>  row stays.</li>
+</ul>
+<div class="step"><span class="step-number" aria-label="Step 22">22</span><div class="step-content">
+<p>On the Kali VM, in Firefox (Cloudflare dashboard): set the zone back to its pre-lab state and revoke the lab certificates:</p>
+<ul class="source-list">
+<li><strong>SSL/TLS &gt; Overview</strong> &gt; <strong>Configure</strong> &gt; select <strong>Full</strong> &gt; <strong>Save</strong>.</li>
+
+<li><strong>SSL/TLS &gt; Origin Server</strong> &gt; the row with hosts <code>*.&lt;your-domain&gt;, &lt;your-domain&gt;</code>  from step 4 &gt; row <strong>...</strong> menu &gt; <strong>Revoke</strong> &gt; tick &quot;I understand that revoking this certificate may cause requests to my origin to fail.&quot; &gt; <strong>Revoke</strong> (cannot be undone - nginx stops using it in step 23).</li>
+
+<li><strong>SSL/TLS &gt; Client Certificates</strong> &gt; the certificate from step 15 &gt; row <strong>...</strong> menu (<strong>More options</strong>) &gt; <strong>Revoke</strong> &gt; tick &quot;I understand that I am revoking this certificate.&quot; &gt; <strong>Revoke Certificate</strong>.</li>
+</ul>
+<div class="expected"><p><strong>Expected:</strong> SSL/TLS &gt; Overview reads <code>Current encryption mode: Full</code> ; Origin Server reads <code>No</code> <code>Certificates.</code> ; the client certificate shows Status <code>Pending revocation</code> .</p></div>
+</div></div>
+<div class="step"><span class="step-number" aria-label="Step 23">23</span><div class="step-content">
+<p>In your SSH session on the origin VM (cfwaf@cfwaf-origin:~$) restore nginx to its self-signed certificate (the reset script restores the backup from step 1, removes the Origin CA files and the CA pool file, and reloads nginx), then close the SSH session:</p>
+<pre class="code-block"><code>cd ~/Desktop/labfiles/M05-lab05 &amp;&amp; bash 99-reset.sh
+exit</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>[OK] restored /etc/nginx/sites-available/juice</code> , <code>[OK] nginx reloaded</code> , the removed files listed, and <code>PHASE-RESULT=OK</code> . Then confirm your lab site is still up - on the Kali VM (kali@kali:~$):</p></div>
+<pre class="code-block"><code>curl -sI &quot;https://waf.${DOMAIN}/&quot; | head -1</code></pre>
+<div class="expected"><p><strong>Expected:</strong> <code>HTTP/2 200</code> .</p></div>
+</div></div>
+<h2 class="pdf-heading" id="p72-what-you-learned"><strong>What You Learned</strong></h2>
+<ul class="source-list">
+<li>The SSL/TLS encryption mode controls two independent connections: visitor-to-Cloudflare and Cloudflare-to-origin.</li>
+
+<li>Flexible leaves the origin leg unencrypted; Full accepts any certificate (self-signed); Full (strict) validates the origin certificate - the recommended modes for origins Cloudflare connects to directly.</li>
+
+<li>Behind Cloudflare Tunnel the zone mode does not touch the origin connection: <code>cloudflared</code>  validates the origin certificate, so a mismatched name or an untrusted CA gives 502 until the route sets Origin Server Name and CA Pool.</li>
+
+<li>Origin CA certificates are issued free from the Origin Server page, are trusted by Cloudflare for Full (strict), and only encrypt the Cloudflare-to-origin leg - visitors would see errors if proxying were disabled.</li>
+</ul>
+</section>
+<section class="source-page" id="page-73" aria-label="Original page 73">
+<div class="page-marker"><span>Original page 73</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=73" target="_blank" rel="noopener">View in PDF</a></div>
+
+<ul class="source-list">
+<li>Installing an Origin CA certificate on nginx means a 443 TLS listener with PEM-format cert and key files, <code>nginx -t</code> , and a reload.</li>
+
+<li>After installing the Origin CA certificate the documented next step is setting the zone to Full (strict); on a tunnel origin you also configure the route&#x27;s TLS settings.</li>
+
+<li>mTLS uses client certificates issued from the Cloudflare-managed CA (all plans); mTLS rules combine <code>cf.tls_client_auth.*</code>  fields with path/hostname conditions.</li>
+
+<li>AOP proves requests come from Cloudflare but is not compatible with Cloudflare Tunnel - the tunnel&#x27;s connector credentials already authenticate the origin path.</li>
+
+<li>SSL for SaaS extends security/performance to customer custom hostnames via a fallback origin.</li>
+</ul>
+<h2 class="pdf-heading" id="p73-data-plane-proof-sign-off-gate"><strong>Data-Plane Proof (sign-off gate)</strong></h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Table from original page 73"><table class="source-table"><thead><tr><th scope="col"><strong>#</strong></th><th scope="col"><strong>Exact command</strong></th><th scope="col"><strong>Expected result</strong></th><th scope="col"><strong>Tolerance</strong></th><th scope="col"><strong>Fail signal</strong></th></tr></thead><tbody><tr><td>1</td><td><code>curl -sk -o /dev/null -w &quot;%</code> <code>{http_code}\n&quot; https://localhost/</code>  (origin)</td><td>200 over the Origin CA listener</td><td>200</td><td>error/timeout on 443</td></tr><tr><td>2</td><td><code>curl -sI https://lab05.&lt;your-domain&gt;/</code> with the lab05 route Service URL = https://localhost:443 (no TLS settings)</td><td>HTTP/2 502</td><td>502</td><td>530/404 (connector not running / route missing)</td></tr><tr><td>3</td><td>same curl with zone = Full (Strict)</td><td>still HTTP/2 502</td><td>502</td><td>-</td></tr><tr><td>4</td><td>same curl after Origin Server Name + CA Pool</td><td>HTTP/2 200 + cf-ray</td><td>200</td><td>502 (CA Pool path / name wrong)</td></tr><tr><td>5</td><td><code>curl -sI https://waf.&lt;your-domain&gt;/</code>  at any point of the lab</td><td>HTTP/2 200</td><td>200</td><td>anything else (site tunnel touched)</td></tr></tbody></table></div>
+<h2 class="pdf-heading" id="p73-references"><strong>References</strong></h2>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/" target="_blank" rel="noopener noreferrer">SSL/TLS encryption modes<span class="reference-url">https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/" target="_blank" rel="noopener noreferrer">Encryption modes (definitions, recommender, API PATCH)<span class="reference-url">https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/" target="_blank" rel="noopener noreferrer">Cloudflare Origin CA (create/install/revoke, PEM, Full strict)<span class="reference-url">https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/" target="_blank" rel="noopener noreferrer">Universal SSL (free DV edge certificates)<span class="reference-url">https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/" target="_blank" rel="noopener noreferrer">Authenticated Origin Pulls (levels, tunnel incompatibility)<span class="reference-url">https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/client-certificates/create-a-client-certificate/" target="_blank" rel="noopener noreferrer">Create a client certificate (dashboard steps, quota)<span class="reference-url">https://developers.cloudflare.com/ssl/client-certificates/create-a-client-certificate/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/ssl/client-certificates/revoke-client-certificate/" target="_blank" rel="noopener noreferrer">Revoke a client certificate<span class="reference-url">https://developers.cloudflare.com/ssl/client-certificates/revoke-client-certificate/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/api-shield/security/mtls/" target="_blank" rel="noopener noreferrer">Mutual TLS (mTLS) overview (all plans, Cloudflare-managed CA)<span class="reference-url">https://developers.cloudflare.com/api-shield/security/mtls/</span></a></p>
+</section>
+<section class="source-page" id="page-74" aria-label="Original page 74">
+<div class="page-marker"><span>Original page 74</span><a href="downloads/cloudflare-waf-training-guide.pdf#page=74" target="_blank" rel="noopener">View in PDF</a></div>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/api-shield/security/mtls/configure/" target="_blank" rel="noopener noreferrer">Configure mTLS (rule expression, cf.tls_client_auth fields)<span class="reference-url">https://developers.cloudflare.com/api-shield/security/mtls/configure/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/" target="_blank" rel="noopener noreferrer">Cloudflare for SaaS (custom hostnames, fallback origin)<span class="reference-url">https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/</span></a></p>
+<p class="source-reference"><a class="reference-link" href="https://developers.cloudflare.com/tunnel/troubleshooting/https-origins/" target="_blank" rel="noopener noreferrer">Troubleshoot HTTPS origins with Cloudflare Tunnel (zone mode vs originServerName/caPool)<span class="reference-url">https://developers.cloudflare.com/tunnel/troubleshooting/https-origins/</span></a></p>
+</section></article><p class="source-disclaimer">Source: ITLabForge, Cloudflare WAF Training — Lab Guide, v1.0, December 2026. Original page boundaries are retained for reference. Select any screenshot to open the original image.</p><nav class="lesson-pagination" aria-label="Lesson navigation"><a href="lab-04.html"><span>Previous</span><b>Build layered WAF protection</b></a><a href="lab-06.html"><span>Next</span><b>Understand bot traffic</b></a></nav></div></div></main><footer class="site-footer"><div class="container"><div class="footer-main"><div class="footer-brand"><a class="brand" href="index.html" aria-label="ITLabForge course home"><img src="assets/itlabforge-mark.png" width="35" height="35" alt=""><div class="brand-name">ITLab<span>Forge</span><small class="brand-sub">HANDS-ON LEARNING</small></div></a><p>Hands-on lab courseware and lab environments.<br>Practical skills, built one lab at a time.</p></div><div class="footer-links"><h2>Explore the course</h2><a href="guide.html">Getting started</a><a href="index.html#curriculum">All eight labs</a><a href="gallery.html">Screenshot library</a><a href="resources.html#references">Documentation &amp; references</a></div><div class="footer-links"><h2>Get in touch</h2><a href="mailto:support@itlabforge.com">support@itlabforge.com</a><a href="mailto:sales@itlabforge.com">sales@itlabforge.com</a><a href="https://itlabforge.com" target="_blank" rel="noopener">itlabforge.com</a><a href="resources.html#contacts">Contact details</a></div></div><div class="footer-bottom"><p>© 2026 ITLabForge. All rights reserved. This courseware is produced by ITLabForge and is not an official Cloudflare publication. Cloudflare and the Cloudflare logo are trademarks of Cloudflare, Inc. <a href="downloads/cloudflare-waf-training-guide.pdf#page=2" target="_blank" rel="noopener">Source &amp; copyright</a>.</p><span class="footer-version">Lab Guide · v1.0 · December 2026</span></div></div></footer><a class="back-to-top" href="#top">Back to top</a></body></html>
