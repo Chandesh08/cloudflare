@@ -1,0 +1,20 @@
+
+manrope/Manrope_700Bold.ttf
+0: Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+13: This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org
+14: https://openfontlicense.org
+
+dm-sans/DMSans_400Regular.ttf
+0: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+13: This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+14: https://scripts.sil.org/OFL
+
+dm-sans/DMSans_700Bold.ttf
+0: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+13: This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://scripts.sil.org/OFL
+14: https://scripts.sil.org/OFL
+
+dm-mono/DMMono_400Regular.ttf
+0: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+13: This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+14: http://scripts.sil.org/OFL
