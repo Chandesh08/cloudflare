@@ -1,0 +1,392 @@
+﻿Page,PDF page,Block,Classification,Reason,Original Bash,Windows optional,macOS/Linux optional
+guide.html,page-8,1,vm,Reads provisioned seat and domain files available only in the assigned VM.,"export SEAT=$(cat /etc/cfwaf-seat) DOMAIN=$(cat /etc/cfwaf-domain)
+echo ""$SEAT $DOMAIN""",,
+lab-01.html,page-15,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M01-lab01 && bash 10-prepare.sh,,
+lab-01.html,page-15,2,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"echo ""$SEAT $DOMAIN""","Write-Output ""$Seat $Domain""","printf ""%s %s\n"" ""$SEAT"" ""$DOMAIN"""
+lab-01.html,page-15,3,vm,Reads provisioned seat and domain files available only in the assigned VM.,"export SEAT=$(cat /etc/cfwaf-seat) DOMAIN=$(cat /etc/cfwaf-domain)
+echo ""$SEAT $DOMAIN""",,
+lab-01.html,page-15,4,portable,Optional native read-only observation; run original in assigned VM for official evidence.,dig NS ${DOMAIN} +short | tee ~/Desktop/labfiles/M01-lab01/evidence/dns-ns.txt,Resolve-DnsName -Name $Domain -Type NS -DnsOnly | Where-Object Type -eq NS | Select-Object -ExpandProperty NameHost,"dig NS ""$DOMAIN"" +short"
+lab-01.html,page-16,5,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"E=~/Desktop/labfiles/M01-lab01/evidence
+dig waf.${DOMAIN} +short | tee ""$E/dns-apex.txt""","Resolve-DnsName -Name ""waf.$Domain"" -Type A -DnsOnly | Where-Object Type -eq A | Select-Object -ExpandProperty IPAddress","dig ""waf.$DOMAIN"" +short"
+lab-01.html,page-17,6,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"dig waf.${DOMAIN} @8.8.8.8 +short
+dig waf.${DOMAIN} @9.9.9.9 +short","foreach ($Server in @(""8.8.8.8"", ""9.9.9.9"")) {
+  Resolve-DnsName -Name ""waf.$Domain"" -Type A -Server $Server -DnsOnly | Where-Object Type -eq A | Select-Object -ExpandProperty IPAddress
+}","dig ""waf.$DOMAIN"" @8.8.8.8 +short
+dig ""waf.$DOMAIN"" @9.9.9.9 +short"
+lab-01.html,page-17,7,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"E=~/Desktop/labfiles/M01-lab01/evidence
+dig waf.${DOMAIN} AAAA +short | tee ""$E/dns-app.txt""","Resolve-DnsName -Name ""waf.$Domain"" -Type AAAA -DnsOnly | Where-Object Type -eq AAAA | Select-Object -ExpandProperty IPAddress","dig ""waf.$DOMAIN"" AAAA +short"
+lab-01.html,page-17,8,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"E=~/Desktop/labfiles/M01-lab01/evidence
+curl -sI ""https://waf.${DOMAIN}/"" | tee ""$E/headers-home.txt""","curl.exe -sI ""https://waf.$Domain/""","curl -sI ""https://waf.$DOMAIN/"""
+lab-01.html,page-18,9,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"curl -sI ""https://waf.${DOMAIN}/"" | grep -iE '^(cf-ray|server|cf-cache-status):'
+curl -sI ""https://waf.${DOMAIN}/"" | grep -iE '^(cf-ray|server|cf-cache-status):'","1..2 | ForEach-Object {
+  curl.exe -sI ""https://waf.$Domain/"" | Select-String -Pattern ""^(cf-ray|server|cf-cache-status):""
+}","curl -sI ""https://waf.$DOMAIN/"" | grep -iE '^(cf-ray|server|cf-cache-status):'
+curl -sI ""https://waf.$DOMAIN/"" | grep -iE '^(cf-ray|server|cf-cache-status):'"
+lab-01.html,page-18,10,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M01-lab01/evidence
+U=""https://waf.${DOMAIN}/assets/public/favicon_js.ico?t=$(date +%s)""
+curl -sI ""$U"" | grep -i '^cf-cache-status' | tee ""$E/headers-asset-1.txt""
+for i in 1 2 3; do
+  sleep 1; curl -sI ""$U"" | grep -i '^cf-cache-status'
+done | tee ""$E/headers-asset-2.txt""",,
+lab-01.html,page-19,11,vm,Tests lab-specific network isolation; host networking cannot reproduce the proof.,"curl -m 3 -sI http://10.97.0.10/ ; echo ""exit=$?""",,
+lab-01.html,page-20,12,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M01-lab01 && bash 90-validate.sh,,
+lab-02.html,page-23,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M02-lab02 && bash 10-prepare.sh,,
+lab-02.html,page-24,2,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","echo ""$SEAT $DOMAIN""",,
+lab-02.html,page-24,3,vm,Reads provisioned seat and domain files available only in the assigned VM.,"export SEAT=$(cat /etc/cfwaf-seat) DOMAIN=$(cat /etc/cfwaf-domain)
+echo ""$SEAT $DOMAIN""",,
+lab-02.html,page-28,4,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"E=~/Desktop/labfiles/M02-lab02/evidence
+dig NS ${DOMAIN} @8.8.8.8 +short | tee ""$E/dns-ns-delegated.txt""",Resolve-DnsName -Name $Domain -Type NS -Server 8.8.8.8 -DnsOnly | Where-Object Type -eq NS | Select-Object -ExpandProperty NameHost,"dig NS ""$DOMAIN"" @8.8.8.8 +short"
+lab-02.html,page-28,5,output,"Expected nameserver output, not a command.","art.ns.cloudflare.com.
+maleah.ns.cloudflare.com.",,
+lab-02.html,page-30,6,vm,"Start SSH from the assigned Kali VM, not the host; private origin routing is lab-specific.",ssh cfwaf@10.97.0.10,,
+lab-02.html,page-31,7,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,"cd ~/Desktop/labfiles/M02-lab02 && bash 10-prepare.sh
+sudo install -d -m 700 /root/lab02
+printf 'Token: '; read -rs TUNNEL_TOKEN; echo",,
+lab-02.html,page-31,8,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"TUNNEL_TOKEN=""${TUNNEL_TOKEN##* }""
+printf '%s' ""$TUNNEL_TOKEN"" | sudo tee /root/lab02/token >/dev/null
+unset TUNNEL_TOKEN
+sudo chmod 600 /root/lab02/token
+sudo cloudflared --no-autoupdate tunnel run --token-file /root/lab02/token",,
+lab-02.html,page-33,9,vm,Tests lab-specific network isolation; host networking cannot reproduce the proof.,"E=~/Desktop/labfiles/M02-lab02/evidence
+curl -sI ""https://lab02.${DOMAIN}/"" | tee ""$E/headers-lab02.txt""
+dig lab02.${DOMAIN} @8.8.8.8 +short | tee ""$E/dns-lab02.txt""
+curl -m 3 -sI http://10.97.0.10/ ; echo ""exit=$?""",,
+lab-02.html,page-35,10,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M02-lab02 && bash 90-validate.sh,,
+lab-02.html,page-35,11,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"sudo rm -rf /root/lab02
+exit",,
+lab-02.html,page-36,12,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"curl -s -o /dev/null -w '%{http_code}\n' ""https://waf.${DOMAIN}/""","curl.exe -s -o NUL -w ""%{http_code}\n"" ""https://waf.$Domain/""","curl -s -o /dev/null -w '%{http_code}\n' ""https://waf.$DOMAIN/"""
+lab-03.html,page-40,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M03-lab03 && bash 10-prepare.sh,,
+lab-03.html,page-40,2,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"E=~/Desktop/labfiles/M03-lab03/evidence
+dig lab03.${DOMAIN} +short @8.8.8.8 | tee ""$E/dns-gray.txt""","Resolve-DnsName -Name ""lab03.$Domain"" -Type A -Server 8.8.8.8 -DnsOnly | Where-Object Type -eq A | Select-Object -ExpandProperty IPAddress","dig ""lab03.$DOMAIN"" @8.8.8.8 +short"
+lab-03.html,page-41,3,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"E=~/Desktop/labfiles/M03-lab03/evidence
+dig lab03.${DOMAIN} +short @8.8.8.8 | tee ""$E/dns-orange.txt""","Resolve-DnsName -Name ""lab03.$Domain"" -Type A -Server 8.8.8.8 -DnsOnly | Where-Object Type -eq A | Select-Object -ExpandProperty IPAddress","dig ""lab03.$DOMAIN"" @8.8.8.8 +short"
+lab-03.html,page-43,4,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"printf 'Token: '; read -rs CF_API_TOKEN; echo; export CF_API_TOKEN
+CFA=""https://api.cloudflare.com/client/v4""
+H=""Authorization: Bearer ${CF_API_TOKEN}""
+R=$(curl -s -H ""$H"" ""$CFA/zones?name=${DOMAIN}"")
+export CF_ZONE_ID=$(echo ""$R"" | jq -r '.result[0].id'); echo ""$CF_ZONE_ID""
+export CF_API=""https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}""",,
+lab-03.html,page-43,5,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+J='.result[] | {type,name,content,proxied}'
+curl -s -H ""$H"" ""${CF_API}/dns_records"" | jq ""$J"" | tee ""$E/api-list.txt""",,
+lab-03.html,page-43,6,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+Q=""${CF_API}/dns_records?type=A&name=lab03.${DOMAIN}""
+curl -s -H ""$H"" ""$Q"" | jq -r '.result[0].id' | tee ""$E/api-record-id.txt""",,
+lab-03.html,page-43,7,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+D='{type: ""A"", name: $n, content: ""192.0.2.10"", ttl: 3600, proxied: false}'
+B=$(jq -n --arg n ""api03.${DOMAIN}"" ""$D"")
+U=""${CF_API}/dns_records""
+curl -s -X POST -H ""$H"" ""$U"" --json ""$B"" | tee ""$E/api-create.txt"" | jq .",,
+lab-03.html,page-43,8,portable,Optional native read-only observation; run original in assigned VM for official evidence.,dig api03.${DOMAIN} +short @8.8.8.8,"Resolve-DnsName -Name ""api03.$Domain"" -Type A -Server 8.8.8.8 -DnsOnly | Where-Object Type -eq A | Select-Object -ExpandProperty IPAddress","dig ""api03.$DOMAIN"" @8.8.8.8 +short"
+lab-03.html,page-44,9,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+U=""${CF_API}/dns_records/$(cat ""$E/api-record-id.txt"")""
+P='{""content"": ""203.0.113.99""}'
+J='{success, errors, ""new-content"": .result.content}'
+curl -s -X PATCH -H ""$H"" ""$U"" --json ""$P"" | jq ""$J"" | tee ""$E/api-update.txt""",,
+lab-03.html,page-44,10,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+Q=""${CF_API}/dns_records?name=api03.${DOMAIN}""
+U=""${CF_API}/dns_records/$(curl -s -H ""$H"" ""$Q"" | jq -r '.result[0].id')""
+curl -s -X DELETE -H ""$H"" ""$U"" | jq '{success, errors}' | tee ""$E/api-delete.txt""",,
+lab-03.html,page-44,11,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","NS1=$(dig NS ${DOMAIN} +short | head -1)
+dig api03.${DOMAIN} +short @""$NS1""",,
+lab-03.html,page-45,12,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+curl -s -H ""$H"" ""${CF_API}/dns_records/export"" -o ""$E/zone-export.txt""
+grep -c 'cf-proxied' ""$E/zone-export.txt""",,
+lab-03.html,page-45,13,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","tee ~/Desktop/labfiles/M03-lab03/zone-import.txt >/dev/null <<EOF
+lab03-import.${DOMAIN}. 60 IN A 192.0.2.50
+lab03-imported.${DOMAIN}. 300 IN CNAME waf.${DOMAIN}.
+EOF",,
+lab-03.html,page-46,14,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+E=~/Desktop/labfiles/M03-lab03/evidence
+F=""file=@${HOME}/Desktop/labfiles/M03-lab03/zone-import.txt""
+U=""${CF_API}/dns_records/import""
+curl -s -X POST -H ""$H"" ""$U"" --form ""$F"" | tee ""$E/api-import.txt""",,
+lab-03.html,page-47,15,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"H=""Authorization: Bearer ${CF_API_TOKEN}""
+echo ""DOMAIN=${DOMAIN}  CF_API=${CF_API:-NOT-SET}""
+for n in lab03 lab03-v6 lab03-import lab03-imported lab03-shop _dmarc.lab03; do
+  Q=""${CF_API}/dns_records?name=${n}.${DOMAIN}""
+  R=""$(curl -s -H ""$H"" ""$Q"")""
+  echo ""${n}: $(jq -r '""ok=\(.success) found=\(.result|length)""' <<< ""$R"")""
+  for id in $(jq -r '.result[]?.id' <<< ""$R""); do
+    D=""$(curl -s -X DELETE -H ""$H"" ""${CF_API}/dns_records/${id}"")""
+    echo ""${n}: deleted=$(jq -r .success <<< ""$D"")""
+  done
+done",,
+lab-03.html,page-47,16,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M03-lab03 && bash 90-validate.sh,,
+lab-03.html,page-47,17,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,unset CF_API_TOKEN CF_ZONE_ID CF_API H,,
+lab-04.html,page-50,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M04-lab04 && bash 10-prepare.sh,,
+lab-04.html,page-50,2,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/rest/products/search""
+Q=""q=))%20union%20select%20*%20from%20users--""
+for i in 1 2 3; do
+  curl -s -G -o /dev/null -w ""%{http_code}\n"" --data ""$Q"" ""$U""
+done | tee ""$E/baseline-sqli.txt""",,
+lab-04.html,page-50,3,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+XSS=""rest/products/search?q=<script>alert(1)</script>""
+U=""https://waf.${DOMAIN}/${XSS}""
+W=""%{http_code}\n""
+curl -s -o /dev/null -w ""$W"" ""$U"" | tee ""$E/baseline-xss.txt""",,
+lab-04.html,page-51,4,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/lab04-blockme""
+curl -s -o /dev/null -w ""%{http_code}\n"" ""$U"" | tee ""$E/custom-block.txt""",,
+lab-04.html,page-52,5,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/""
+W=""%{http_code}\n""
+curl -s -A ""curl/8.0"" -o /dev/null -w ""$W"" ""$U"" | tee ""$E/custom-challenge.txt""",,
+lab-04.html,page-52,6,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","curl -sI -A ""curl/8.0"" ""https://waf.${DOMAIN}/"" | grep -i cf-mitigated",,
+lab-04.html,page-52,7,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","U=""https://waf.${DOMAIN}/lab04-blockme""
+curl -s -A ""curl/8.0"" -o /dev/null -w ""%{http_code}\n"" ""$U""",,
+lab-04.html,page-52,8,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/lab04-blockme""
+W=""%{http_code}\n""
+curl -s -A ""curl/8.0"" -o /dev/null -w ""$W"" ""$U"" | tee ""$E/custom-order.txt""",,
+lab-04.html,page-52,9,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","U=""https://waf.${DOMAIN}/lab04-blockme""",,
+lab-04.html,page-53,10,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","curl -sI -A ""curl/8.0"" ""$U"" | grep -iE ""^(HTTP|cf-mitigated)""",,
+lab-04.html,page-53,11,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"printf 'Token: '; read -rs CF_API_TOKEN; echo; export CF_API_TOKEN
+CFA=""https://api.cloudflare.com/client/v4""
+R=$(curl -s -H ""Authorization: Bearer $CF_API_TOKEN"" ""$CFA/zones?name=${DOMAIN}"")
+export CF_ZONE_ID=$(echo ""$R"" | jq -r '.result[0].id'); echo ""$CF_ZONE_ID""
+export CF_API=""https://api.cloudflare.com/client/v4/zones/${CF_ZONE_ID}""
+EP=""${CF_API}/rulesets/phases/http_request_firewall_custom/entrypoint""
+R=$(curl -s -H ""Authorization: Bearer ${CF_API_TOKEN}"" ""$EP"")
+echo ""$R"" | jq '.success, .errors'
+echo ""$R"" | jq '.result.rules[]? | {description, expression, action, enabled}'",,
+lab-04.html,page-54,12,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","curl -s -o /dev/null -w ""%{http_code}\n"" ""https://waf.${DOMAIN}/""",,
+lab-04.html,page-54,13,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+A='${jndi:ldap://lab04.invalid/a}'
+U=""https://waf.${DOMAIN}/""
+W=""%{http_code}\n""
+curl -s -o /dev/null -w ""$W"" -A ""$A"" ""$U"" | tee ""$E/free-managed-log4j.txt""",,
+lab-04.html,page-55,14,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/rest/products/search""
+Q=""q=))%20union%20select%20*%20from%20users--""
+for i in 1 2 3; do
+  curl -s -G -o /dev/null -w ""%{http_code}\n"" --data ""$Q"" ""$U""
+done | tee ""$E/attack-sqli-blocked.txt""
+cat ""$E/baseline-sqli.txt""",,
+lab-04.html,page-56,15,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+XSS=""rest/products/search?q=<script>alert(1)</script>""
+U=""https://waf.${DOMAIN}/${XSS}""
+W=""%{http_code}\n""
+curl -s -o /dev/null -w ""$W"" ""$U"" | tee ""$E/attack-xss-blocked.txt""",,
+lab-04.html,page-56,16,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/rest/products/search?q=1""
+sqlmap -u ""$U"" --batch --output-dir=""$E/sqlmap"" 2>&1 | tee ""$E/sqlmap-run.txt""",,
+lab-04.html,page-58,17,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/rest/products/search""
+Q=""q=))%20union%20select%20*%20from%20users--""
+W=""%{http_code}\n""
+curl -s -G -o /dev/null -w ""$W"" --data ""$Q"" ""$U"" | tee ""$E/toggle-off.txt""",,
+lab-04.html,page-58,18,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.","U=""https://waf.${DOMAIN}/rest/products/search""
+Q=""q=))%20union%20select%20*%20from%20users--""
+curl -s -G -D - -o /dev/null --data ""$Q"" ""$U"" | grep -iE ""^HTTP|cf-mitigated""",,
+lab-04.html,page-58,19,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=~/Desktop/labfiles/M04-lab04/evidence
+U=""https://waf.${DOMAIN}/rest/products/search""
+Q=""q=))%20union%20select%20*%20from%20users--""
+W=""%{http_code}\n""
+curl -s -G -o /dev/null -w ""$W"" --data ""$Q"" ""$U"" | tee ""$E/toggle-on.txt""",,
+lab-04.html,page-58,20,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M04-lab04 && bash 90-validate.sh,,
+lab-04.html,page-59,21,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"unset CF_API_TOKEN CF_ZONE_ID CF_API EP R
+curl -s -o /dev/null -w ""%{http_code}\n"" ""https://waf.${DOMAIN}/""",,
+lab-05.html,page-62,1,vm,"Start SSH from the assigned Kali VM, not the host; private origin routing is lab-specific.",ssh cfwaf@10.97.0.10,,
+lab-05.html,page-62,2,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,"echo ""$DOMAIN""
+cd ~/Desktop/labfiles/M05-lab05 && bash 10-prepare.sh",,
+lab-05.html,page-62,3,vm,Reads provisioned seat and domain files available only in the assigned VM.,"export SEAT=$(cat /etc/cfwaf-seat) DOMAIN=$(cat /etc/cfwaf-domain)
+echo ""$SEAT $DOMAIN""",,
+lab-05.html,page-63,4,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+O=~/Desktop/labfiles/M05-lab05/evidence/headers-baseline.txt
+curl -sI ""https://waf.${DOMAIN}/"" | tee ""$O""",,
+lab-05.html,page-64,5,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"sudo mkdir -p /etc/nginx/ssl
+sudo tee ""/etc/nginx/ssl/${DOMAIN}.pem"" >/dev/null",,
+lab-05.html,page-65,6,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"sudo tee ""/etc/nginx/ssl/${DOMAIN}.key"" >/dev/null
+sudo chmod 600 ""/etc/nginx/ssl/${DOMAIN}.key""",,
+lab-05.html,page-65,7,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"S=""/etc/nginx/ssl/${DOMAIN}""
+sudo head -1 ""$S.pem"" ""$S.key""",,
+lab-05.html,page-65,8,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"R=/etc/cloudflared/origin_ca_rsa_root.pem
+U=https://developers.cloudflare.com/ssl/static/origin_ca_rsa_root.pem
+sudo curl -s -o ""$R"" ""$U""
+openssl verify -CAfile ""$R"" ""/etc/nginx/ssl/${DOMAIN}.pem""",,
+lab-05.html,page-65,9,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"F=/etc/nginx/sites-available/juice
+N=""/etc/nginx/ssl/${DOMAIN}""
+sudo sed -i ""s#/etc/ssl/certs/cfwaf-origin.crt;#$N.pem;#"" ""$F""
+sudo sed -i ""s#/etc/ssl/private/cfwaf-origin.key;#$N.key;#"" ""$F""
+grep -n ssl_certificate ""$F""
+sudo nginx -t && sudo systemctl reload nginx",,
+lab-05.html,page-66,10,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"curl -sk -o /dev/null -w ""%{http_code}\n"" https://localhost/
+H=""lab05.${DOMAIN}""
+X=$(echo | openssl s_client -connect localhost:443 -servername ""$H"" 2>/dev/null)
+echo ""$X"" | openssl x509 -noout -issuer -ext subjectAltName",,
+lab-05.html,page-66,11,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,"sudo install -d -m 700 /root/lab05
+printf 'Token: '; read -rs T; echo
+T=${T##* }
+printf '%s\n' ""$T"" | sudo tee /root/lab05/token >/dev/null
+unset T
+sudo chmod 600 /root/lab05/token
+sudo wc -c /root/lab05/token",,
+lab-05.html,page-67,12,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,sudo cloudflared --no-autoupdate tunnel run --token-file /root/lab05/token,,
+lab-05.html,page-67,13,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+O=~/Desktop/labfiles/M05-lab05/evidence/headers-broken.txt
+curl -sI ""https://lab05.${DOMAIN}/"" | head -1 | tee ""$O""",,
+lab-05.html,page-67,14,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","O=~/Desktop/labfiles/M05-lab05/evidence/headers-strict-broken.txt
+curl -sI ""https://lab05.${DOMAIN}/"" | head -1 | tee ""$O""",,
+lab-05.html,page-69,15,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","O=~/Desktop/labfiles/M05-lab05/evidence/headers-strict.txt
+curl -sI ""https://lab05.${DOMAIN}/"" | tee ""$O""
+curl -sI ""https://waf.${DOMAIN}/"" | head -1",,
+lab-05.html,page-70,16,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+cat > ~/Desktop/labfiles/M05-lab05/evidence/mtls-notes.txt <<'EOF'
+mTLS rule concept (reviewed, not enforced on the lab site):
+  cf.tls_client_auth.cert_verified   - true when a valid client cert was presented
+  cf.tls_client_auth.cert_revoked    - true when the cert was revoked
+                                       (Cloudflare-managed CA)
+  cf.tls_client_auth.cert_issuer_ski - issuer Subject Key Identifier hash
+                                       (recommended extra check)
+Example documented rule: (not cf.tls_client_auth.cert_verified or
+  cf.tls_client_auth.cert_revoked) and http.request.uri.path in {""/admin""}
+EOF",,
+lab-05.html,page-71,17,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","mkdir -p ~/Desktop/labfiles/M05-lab05/evidence
+cat > ~/Desktop/labfiles/M05-lab05/evidence/concepts.txt <<'EOF'
+Authenticated Origin Pulls: not compatible with Cloudflare Tunnel
+(the tunnel connector's own credentials authenticate that path)
+Universal SSL: free DV edge certs, apex + first-level subdomains
+SSL for SaaS: custom hostnames routed to a fallback origin
+Tunnel origins: zone SSL mode does not validate them
+(cloudflared does, via originServerName + caPool)
+EOF",,
+lab-05.html,page-71,18,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M05-lab05 && bash 90-validate.sh,,
+lab-05.html,page-71,19,vm,Origin-specific Linux configuration or local service; use the origin SSH session specified in the guide.,sudo rm -rf /root/lab05,,
+lab-05.html,page-72,20,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,"cd ~/Desktop/labfiles/M05-lab05 && bash 99-reset.sh
+exit",,
+lab-05.html,page-72,21,portable,Optional native read-only observation; run original in assigned VM for official evidence.,"curl -sI ""https://waf.${DOMAIN}/"" | head -1","curl.exe -sI ""https://waf.$Domain/"" | Select-Object -First 1","curl -sI ""https://waf.$DOMAIN/"" | head -1"
+lab-06.html,page-76,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M06-lab06 && bash 10-prepare.sh,,
+lab-06.html,page-76,2,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","U=""https://waf.${DOMAIN}/""; A=""python-requests/2.31.0""
+for i in 1 2 3; do
+  curl -s -o /dev/null -w ""%{http_code}\n"" -A ""$A"" ""$U""
+done | tee ~/Desktop/labfiles/M06-lab06/evidence/baseline-bot.txt",,
+lab-06.html,page-76,3,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","J=""/cdn-cgi/challenge-platform/scripts/jsd/main.js""
+O=~/Desktop/labfiles/M06-lab06/evidence/jsd-on.txt
+curl -s ""https://waf.${DOMAIN}/"" | grep -o ""$J"" | head -1 | tee ""$O""",,
+lab-06.html,page-77,4,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,"cd ~/Desktop/labfiles/M06-lab06
+bash bot-sim.sh | tee evidence/bot-sim-run.txt | tail -8
+grep -c "" 200$"" evidence/bot-sim-run.txt",,
+lab-06.html,page-77,5,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","S=""sqlmap/1.8.2#stable (https://sqlmap.org)""
+U=""https://waf.${DOMAIN}/""
+for ua in ""$S"" ""Nikto/2.5.0"" ""python-requests/2.31.0""; do
+  echo ""$(curl -s -o /dev/null -w ""%{http_code}"" -A ""$ua"" ""$U"") $ua""
+done | tee evidence/bic-tools.txt",,
+lab-06.html,page-80,6,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M06-lab06
+S=""sqlmap/1.8.2#stable (https://sqlmap.org)""; U=""https://waf.${DOMAIN}/""
+for ua in ""$S"" ""Nikto/2.5.0""; do
+  echo ""$(curl -s -o /dev/null -w ""%{http_code}"" -A ""$ua"" ""$U"") $ua""
+done | tee evidence/bic-off.txt",,
+lab-06.html,page-80,7,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M06-lab06
+S=""sqlmap/1.8.2#stable (https://sqlmap.org)""; U=""https://waf.${DOMAIN}/""
+for ua in ""$S"" ""Nikto/2.5.0""; do
+  echo ""$(curl -s -o /dev/null -w ""%{http_code}"" -A ""$ua"" ""$U"") $ua""
+done | tee evidence/bic-on.txt",,
+lab-06.html,page-81,8,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","E=""SBFM section present: NO (Free plan; Pro+ feature)""
+echo ""$E"" > ~/Desktop/labfiles/M06-lab06/evidence/sbfm-notes.txt",,
+lab-06.html,page-82,9,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cat > ~/Desktop/labfiles/M06-lab06/evidence/bot-concepts.txt <<'EOF'
+Bot score: 1-99 (1 = quite certainly automated, 99 = quite certainly human).
+  Groupings: automated = 1; likely automated = 2-29; likely human = 30-99;
+  verified bot = non-malicious automated (search engines etc.); 0 = not computed.
+  Per-request scores + cf.bot_management.score rules = Bot Management for
+  Enterprise.
+Bot tags: cf.bot_management.tags with UPPERCASE values; example expression:
+  any(cf.bot_management.tags[*] eq ""API"").
+JA3/JA4: TLS ClientHello fingerprints that identify client types across IPs and
+  ports; fields cf.bot_management.ja3Hash and cf.bot_management.ja4 (Enterprise
+  BM). JA4 sorts ClientHello extensions to reduce unique fingerprints. Absent
+  for non-encrypted HTTP traffic.
+CSR (Challenge Solve Rate) = challenges solved / challenges issued; a high CSR
+  means a rule challenges too much legitimate (human) traffic.
+EOF",,
+lab-06.html,page-82,10,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M06-lab06 && bash 90-validate.sh,,
+lab-07.html,page-86,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M07-lab07 && bash 10-prepare.sh,,
+lab-07.html,page-86,2,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,"cd ~/Desktop/labfiles/M07-lab07
+bash flood-sim.sh | tee evidence/flood-baseline.txt",,
+lab-07.html,page-88,3,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,"cd ~/Desktop/labfiles/M07-lab07
+bash flood-sim.sh | tee evidence/flood-mitigated.txt",,
+lab-07.html,page-88,4,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M07-lab07
+grep ^req evidence/flood-mitigated.txt | cut -d"" "" -f3 | tr ""\n"" "" "" | fold -w 80
+echo
+grep ^req evidence/flood-mitigated.txt | cut -d"" "" -f3 | sort | uniq -c",,
+lab-07.html,page-90,5,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M07-lab07
+U=""https://waf.${DOMAIN}/rest/user/login""; B=""email=probe@lab.local&password=x""
+sleep 15
+C=$(curl -s -o /dev/null -w ""%{http_code}"" -X POST --data ""$B"" ""$U"")
+echo ""$C"" | tee evidence/recovery.txt",,
+lab-07.html,page-90,6,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M07-lab07
+N1=""HTTP DDoS managed ruleset: always enabled; action + sensitivity""
+N2=""configurable; 1 override on standard plans""
+echo ""$N1 $N2"" > evidence/ddos-notes.txt",,
+lab-07.html,page-91,7,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cat > ~/Desktop/labfiles/M07-lab07/evidence/magic-transit-worksheet.txt <<'EOF'
+M07-lab07 Magic Transit worksheet (label the diagram; cite what you marked):
+1. Prefix requirement: minimum prefix length accepted for onboarding is ___
+   (because longer prefixes are not globally routable).
+2. Announcement protocol: Cloudflare announces the customer IP space using ___,
+   and customers without their own ASN can use the Cloudflare Customer ASN
+   (AS___).
+3. Probe construction: a tunnel health check probe is an ___ payload
+   encapsulated in the protocol of the tunnel being tested (for IPsec, inside
+   the ___ packet); unidirectional probes return ___ the tunnel;
+   bidirectional probes are encapsulated in ___ directions.
+4. Tunnel health states and penalties: healthy / degraded / down; degraded adds
+   ___ to the route priority; down adds ___; the fast-downgrade/slow-upgrade
+   asymmetry is called ___.
+5. Traffic steering: ___ priority values are preferred; equal priorities use
+   ___ forwarding with optional weights (max ___); longest-prefix match ___;
+   the BGP community 13335:60010 sets base priority ___; each AS path prepend
+   adds ___.
+6. Plan gate: Magic Transit is available on the ___ plan only.
+7. Delivery options to the origin: anycast ___ tunnels, IPsec, or ___
+.
+EOF",,
+lab-07.html,page-92,8,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.",mousepad ~/Desktop/labfiles/M07-lab07/evidence/magic-transit-worksheet.txt,,
+lab-07.html,page-92,9,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M07-lab07 && bash 90-validate.sh,,
+lab-08.html,page-95,1,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M08-lab08 && bash 10-prepare.sh,,
+lab-08.html,page-95,2,vm,Reads provisioned seat and domain files available only in the assigned VM.,"export SEAT=$(cat /etc/cfwaf-seat) DOMAIN=$(cat /etc/cfwaf-domain)
+echo ""$SEAT $DOMAIN""",,
+lab-08.html,page-96,3,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M08-lab08
+printf 'Team name: '; read -r TEAM; echo ""$TEAM"" | tee evidence/team.txt",,
+lab-08.html,page-98,4,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M08-lab08
+curl -sI ""https://admin.${DOMAIN}/"" | tee evidence/admin-open.txt
+dig +short admin.${DOMAIN} @8.8.8.8",,
+lab-08.html,page-98,5,vm,"Depends on the course step, shell session or controlled lab test; preserve the original environment.",grep -i '^Email' ~/Desktop/cloudflare-account.txt,,
+lab-08.html,page-100,6,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M08-lab08
+curl -sI ""https://admin.${DOMAIN}/"" | tee evidence/admin-protected.txt
+grep -io ""[a-z0-9-]*\.cloudflareaccess\.com"" evidence/admin-protected.txt
+cat evidence/team.txt",,
+lab-08.html,page-102,7,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"printf 'Client ID: '; read -rs CF_ID; echo
+printf 'Client Secret: '; read -rs CF_SECRET; echo
+echo ""ID length ${#CF_ID}, secret length ${#CF_SECRET}""",,
+lab-08.html,page-102,8,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"echo ""ID ends ${CF_ID: -7}""",,
+lab-08.html,page-103,9,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"cd ~/Desktop/labfiles/M08-lab08
+U=""https://admin.${DOMAIN}/""; F='%{http_code}\n'
+H1=""CF-Access-Client-Id: ${CF_ID}""
+H2=""CF-Access-Client-Secret: ${CF_SECRET}""
+H3=""CF-Access-Client-Secret: not-the-real-secret""
+curl -s -o /dev/null -w ""$F"" -H ""$H1"" -H ""$H2"" ""$U"" | tee evidence/svc-ok.txt",,
+lab-08.html,page-104,10,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","curl -s -o /dev/null -w ""$F"" -H ""$H1"" -H ""$H3"" ""$U"" | tee evidence/svc-bad.txt
+curl -s -o /dev/null -w ""$F"" ""$U"" | tee evidence/svc-none.txt",,
+lab-08.html,page-104,11,vm,Depends on the lab terminal session and scoped credentials; keep secrets in the assigned VM.,"unset CF_ID CF_SECRET H1 H2 H3
+echo ""cleared: ${#CF_ID} ${#CF_SECRET}""",,
+lab-08.html,page-104,12,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","mkdir -p ~/Desktop/labfiles/M08-lab08/evidence
+cat > ~/Desktop/labfiles/M08-lab08/evidence/logs-review.txt <<'EOF'
+M08-lab08 Access authentication logs review:
+1. Allowed one-time PIN rows for lab08-admin: ___
+2. Denied rows (Allow false) for lab08-admin: ___
+3. Service token rows for lab08-admin (service auth logs shown): ___
+4. Connection value of the one-time PIN sign-in: ___
+EOF
+mousepad ~/Desktop/labfiles/M08-lab08/evidence/logs-review.txt",,
+lab-08.html,page-106,13,vm,"Requires lab evidence paths, prior state or scripts; use the assigned VM to preserve validation.","cd ~/Desktop/labfiles/M08-lab08
+W=""https://waf.${DOMAIN}/""; F='%{http_code}\n'
+curl -s -o /dev/null -w ""$F"" ""$W"" | tee evidence/cleanup-waf.txt
+dig +short admin.${DOMAIN} @8.8.8.8 | tee evidence/cleanup-admin-dns.txt",,
+lab-08.html,page-106,14,vm,Requires supplied lab scripts and assigned VM state; host execution is not equivalent.,cd ~/Desktop/labfiles/M08-lab08 && bash 90-validate.sh,,

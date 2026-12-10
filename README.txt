@@ -4,7 +4,7 @@ OPEN THE WEBSITE
 1. Extract this ZIP completely.
 2. Open index.html in Chrome, Edge, Firefox or Safari.
 
-No installation, JavaScript, framework, server or build step is required.
+No installation, framework, server or build step is required. Vanilla JavaScript enables copy buttons and the offline rule-based lab assistant.
 For hosting, upload the contents of this folder to any static web server.
 Keep the folder structure intact so the CSS, fonts, screenshots and PDF load.
 
@@ -32,3 +32,7 @@ Produced by ITLabForge. Copyright and trademark notices are retained in the
 website and original PDF. This is not an official Cloudflare publication.
 The lab machines, scripts and training-platform access described in the course
 are provided separately by the course team.
+
+NEW FEATURES
+- Copy buttons preserve complete command blocks, including multiline commands.
+- The assistant uses local predefined answers and guide links. No backend, AI API, network requests or persistent chat storage.
